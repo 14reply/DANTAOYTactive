@@ -160,6 +160,156 @@
       background: rgba(255, 255, 255, 0.05);
     }
 
+    /* 進入遊戲 念系統MT模擬器 按鈕特效樣式（靈氣流光 + 呼吸脈衝 + 懸停電光波紋） */
+    @keyframes mtAuraPulse {
+      0%, 100% {
+        box-shadow:
+          0 0 10px rgba(77, 238, 234, 0.35),
+          0 0 22px rgba(245, 208, 97, 0.18),
+          inset 0 0 8px rgba(77, 238, 234, 0.22);
+        border-color: var(--cyan);
+      }
+      50% {
+        box-shadow:
+          0 0 16px rgba(245, 208, 97, 0.55),
+          0 0 32px rgba(77, 238, 234, 0.38),
+          inset 0 0 12px rgba(245, 208, 97, 0.3);
+        border-color: var(--gold);
+      }
+    }
+
+    @keyframes mtEnergySweep {
+      0% {
+        transform: translateX(-140%) skewX(-22deg);
+      }
+      55%, 100% {
+        transform: translateX(260%) skewX(-22deg);
+      }
+    }
+
+    @keyframes mtIconFloat {
+      0%, 100% {
+        transform: translateY(0) scale(1);
+        filter: drop-shadow(0 0 4px rgba(77, 238, 234, 0.7));
+      }
+      50% {
+        transform: translateY(-1.5px) scale(1.12);
+        filter: drop-shadow(0 0 8px rgba(245, 208, 97, 0.9));
+      }
+    }
+
+    a.btn-enter-game {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-decoration: none;
+      background: linear-gradient(135deg, rgba(77, 238, 234, 0.28), rgba(179, 136, 255, 0.22), rgba(245, 208, 97, 0.28), #172133);
+      border: 1.5px solid var(--cyan);
+      color: #ffffff;
+      text-shadow: 0 0 8px rgba(77, 238, 234, 0.45);
+      animation: mtAuraPulse 2.8s ease-in-out infinite;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, color 0.22s ease, box-shadow 0.25s ease;
+      isolation: isolate;
+    }
+
+    /* 週期性靈氣流光掃過層 */
+    a.btn-enter-game::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.12) 30%,
+        rgba(245, 208, 97, 0.55) 50%,
+        rgba(77, 238, 234, 0.45) 70%,
+        transparent 100%
+      );
+      animation: mtEnergySweep 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* 內框能量光暈層 */
+    a.btn-enter-game::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      pointer-events: none;
+      transition: border-color 0.22s ease;
+    }
+
+    a.btn-enter-game .game-icon {
+      display: inline-block;
+      animation: mtIconFloat 2.2s ease-in-out infinite;
+    }
+
+    a.btn-enter-game .game-arrow {
+      display: inline-block;
+      transition: transform 0.22s ease, color 0.22s ease;
+    }
+
+    a.btn-enter-game:hover,
+    a.btn-enter-game:focus-visible {
+      animation: none;
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.42), rgba(77, 238, 234, 0.38), rgba(179, 136, 255, 0.32), #26354d);
+      border-color: var(--gold);
+      color: var(--gold);
+      text-shadow: 0 0 12px rgba(245, 208, 97, 0.8);
+      transform: translateY(-2px) scale(1.03);
+      box-shadow:
+        0 6px 22px rgba(245, 208, 97, 0.45),
+        0 0 28px rgba(77, 238, 234, 0.45),
+        inset 0 0 14px rgba(245, 208, 97, 0.35);
+      outline: none;
+    }
+
+    a.btn-enter-game:hover::after,
+    a.btn-enter-game:focus-visible::after {
+      border-color: rgba(245, 208, 97, 0.65);
+    }
+
+    a.btn-enter-game:hover .game-arrow,
+    a.btn-enter-game:focus-visible .game-arrow {
+      transform: translate(2px, -2px) scale(1.15);
+      color: #ffffff;
+    }
+
+    a.btn-enter-game:active {
+      transform: translateY(0) scale(0.98);
+      box-shadow: 0 2px 10px rgba(77, 238, 234, 0.4);
+    }
+
+    /* 點擊瞬間擴散能量波紋 */
+    .mt-btn-ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.85) 0%, rgba(77, 238, 234, 0.55) 45%, rgba(245, 208, 97, 0) 75%);
+      animation: mtRippleAnim 0.6s ease-out forwards;
+      pointer-events: none;
+    }
+
+    @keyframes mtRippleAnim {
+      to {
+        transform: scale(3.2);
+        opacity: 0;
+      }
+    }
+
     /* 狀態提示橫幅 */
     .status-banner {
       padding: 12px 18px;
@@ -397,6 +547,64 @@
       font-size: 0.78rem;
       color: var(--text-muted);
       margin-bottom: 10px;
+    }
+
+    /* 輪迴境考按鈕樣式（解鎖後為超連結按鈕） */
+    .map-samsara-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid rgba(179, 136, 255, 0.55);
+      background: linear-gradient(135deg, rgba(179, 136, 255, 0.22), rgba(245, 208, 97, 0.16), #1e293b);
+      color: var(--gold);
+      box-shadow: 0 2px 10px rgba(179, 136, 255, 0.18);
+      transition: all 0.2s ease;
+    }
+
+    .map-samsara-btn:hover,
+    .map-samsara-btn:focus-visible {
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.32), rgba(179, 136, 255, 0.32), #2d3b55);
+      border-color: var(--gold);
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(245, 208, 97, 0.28);
+      outline: none;
+    }
+
+    /* 道家重地按鈕樣式 */
+    a.map-taoist-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid rgba(245, 208, 97, 0.55);
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.2), rgba(77, 238, 234, 0.14), #1e293b);
+      color: var(--gold);
+      box-shadow: 0 2px 10px rgba(245, 208, 97, 0.16);
+      transition: all 0.2s ease;
+    }
+
+    a.map-taoist-btn:hover,
+    a.map-taoist-btn:focus-visible {
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.34), rgba(77, 238, 234, 0.24), #2d3b55);
+      border-color: var(--cyan);
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(245, 208, 97, 0.28);
+      outline: none;
     }
 
     /* 探索街區按鈕樣式 */
@@ -856,6 +1064,18 @@
         <button type="button" id="btn-minus-day">-1 天</button>
         <button type="button" id="btn-plus-day">+1 天</button>
         <button type="button" class="btn-primary" id="btn-set-7">設為 7 天解鎖</button>
+        <a
+          class="btn-enter-game"
+          id="btn-enter-mt-simulator"
+          href="https://14reply.github.io/DANTAOYT/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="前往進入遊戲 念系統MT模擬器（開新分頁）"
+        >
+          <span class="game-icon" aria-hidden="true">🎮</span>
+          <span>進入遊戲 念系統MT模擬器</span>
+          <span class="game-arrow" aria-hidden="true">↗</span>
+        </a>
         <div style="width: 100%; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
           <span style="font-size: 0.72rem; color: var(--text-muted); align-self: center; margin-right: 4px;">快速跳轉進程：</span>
           <button type="button" class="btn-quick" data-jump="5">5天(未解鎖)</button>
@@ -1017,6 +1237,22 @@
               >探索街區</button>
             </div>
 
+            <div class="map-node" id="map-taoist-sanctuary">
+              <h3><span>⛩️ 道家重地</span></h3>
+              <p>隱世道脈與古法傳承聖地，参悟魔幻夢境與解夢人之道。</p>
+              <a
+                class="map-taoist-btn"
+                id="btn-taoist-sanctuary"
+                href="https://sites.google.com/view/motif0019/%E9%AD%94%E5%B9%BB%E5%A4%A2%E5%A2%83-%E5%81%9A%E5%80%8B%E8%A7%A3%E5%A4%A2%E4%BA%BA?pli=1&authuser=0"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="前往道家重地（開新分頁）"
+              >
+                <span>⛩️ 道家重地</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+
             <div class="map-node is-locked" id="map-spirit-wilds">
               <div class="lock-overlay">
                 <span class="lock-badge">🔒 活躍天數 28 解鎖</span>
@@ -1034,7 +1270,9 @@
               </div>
               <h3><span>☯️ 輪迴境考（149天）</span></h3>
               <p>直面心魔・真身覺醒，通關後可踏入輪迴轉世與小主靈系統。</p>
-              <button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>
+              <div id="samsara-action-wrap">
+                <button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>
+              </div>
             </div>
           </div>
         </section>
@@ -1525,17 +1763,20 @@
       }
 
       const samsaraNode = document.getElementById("map-samsara");
-      const samsaraBtn = samsaraNode.querySelector("button");
+      const samsaraWrap = document.getElementById("samsara-action-wrap");
       if (days >= 149) {
         samsaraNode.classList.remove("is-locked");
-        samsaraBtn.disabled = false;
-        samsaraBtn.removeAttribute("aria-disabled");
-        samsaraBtn.textContent = "踏入輪迴境考";
+        samsaraWrap.innerHTML = `<a
+          class="map-samsara-btn"
+          id="btn-enter-samsara"
+          href="https://14reply.github.io/DANTAOYTrebirth/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="前往輪迴境考（開新分頁）"
+        ><span>☯️ 踏入輪迴境考</span><span aria-hidden="true">↗</span></a>`;
       } else {
         samsaraNode.classList.add("is-locked");
-        samsaraBtn.disabled = true;
-        samsaraBtn.setAttribute("aria-disabled", "true");
-        samsaraBtn.textContent = "尚未開放";
+        samsaraWrap.innerHTML = `<button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>`;
       }
 
       renderTimeline();
@@ -1614,8 +1855,34 @@
       addSystemLog(`開啟【${mapName}】探索對話框。`, "info");
     });
 
+    document.getElementById("btn-enter-mt-simulator").addEventListener("click", (e) => {
+      const btn = e.currentTarget;
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      const ripple = document.createElement("span");
+      ripple.className = "mt-btn-ripple";
+      ripple.style.width = ripple.style.height = `${size}px`;
+      ripple.style.left = `${(e.clientX ? e.clientX - rect.left : rect.width / 2) - size / 2}px`;
+      ripple.style.top = `${(e.clientY ? e.clientY - rect.top : rect.height / 2) - size / 2}px`;
+      btn.appendChild(ripple);
+      ripple.addEventListener("animationend", () => ripple.remove());
+
+      addSystemLog("開啟【進入遊戲 念系統MT模擬器】連結（https://14reply.github.io/DANTAOYT/）。", "ok");
+    });
+
+    document.getElementById("btn-taoist-sanctuary").addEventListener("click", () => {
+      addSystemLog("開啟【道家重地】傳送連結（魔幻夢境-做個解夢人）。", "ok");
+    });
+
     document.getElementById("btn-motif-trial").addEventListener("click", () => {
       addSystemLog("開啟念系統(Motif)【 凡人新手村試煉】影像連結。", "info");
+    });
+
+    document.getElementById("samsara-action-wrap").addEventListener("click", (e) => {
+      const link = e.target.closest("#btn-enter-samsara");
+      if (link) {
+        addSystemLog("開啟【輪迴境考】傳送連結（https://14reply.github.io/DANTAOYTrebirth/）。", "ok");
+      }
     });
 
     document.getElementById("btn-close-district").addEventListener("click", () => {
