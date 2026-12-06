@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>都市修真・活躍天數解鎖進程與修為狀態面板</title>
+  <style>
+    :root {
+      --bg-deep: #0b0e14;
+      --bg-panel: rgba(18, 24, 36, 0.88);
+      --bg-card: rgba(26, 34, 50, 0.92);
+      --border-gold: rgba(212, 175, 55, 0.35);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --gold: #f5d061;
+      --gold-dim: #b89436;
+      --cyan: #4deeea;
+      --purple: #b388ff;
+      --crimson: #ff5252;
+      --emerald: #4caf50;
+      --text-main: #edf2f7;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: radial-gradient(circle at 20% 20%, #151c2c 0%, var(--bg-deep) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    /* 背景靈氣粒子畫布 (Day 10 v3 預覽連動) */
+    #reiki-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.25;
+      transition: opacity 0.6s ease;
+    }
+    body.unlocked-day-10 #reiki-canvas {
+      opacity: 1;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 頂部控制與系統橫幅 */
+    .top-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .title-group h1 {
+      font-size: 1.35rem;
+      color: var(--gold);
+      letter-spacing: 1px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .era-badge {
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(245, 208, 97, 0.15);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* 互動測試控制區 */
+    .debug-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .day-counter {
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      background: rgba(77, 238, 234, 0.12);
+      border: 1px solid rgba(77, 238, 234, 0.35);
+      border-radius: 6px;
+      color: var(--cyan);
+      margin-right: 4px;
+    }
+
+    button {
+      cursor: pointer;
+      font-family: inherit;
+      border: 1px solid var(--border-subtle);
+      background: #1e293b;
+      color: var(--text-main);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    button:hover:not(:disabled):not([aria-disabled="true"]) {
+      background: #2d3b55;
+      border-color: var(--gold-dim);
+      transform: translateY(-1px);
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, #b89436, #d4af37);
+      color: #0b0e14;
+      border: none;
+    }
+
+    button.btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+    }
+
+    button.btn-quick {
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    /* 狀態提示橫幅 */
+    .status-banner {
+      padding: 12px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid;
+      transition: all 0.3s ease;
+    }
+
+    .status-banner.locked-banner {
+      background: rgba(255, 82, 82, 0.12);
+      border-color: rgba(255, 82, 82, 0.4);
+      color: #ffcdd2;
+    }
+
+    .status-banner.unlocked-banner {
+      background: rgba(76, 175, 80, 0.14);
+      border-color: rgba(76, 175, 80, 0.45);
+      color: #c8e6c9;
+    }
+
+    /* 主版面網格 */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 18px;
+      backdrop-filter: blur(8px);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .panel-header h2 {
+      font-size: 1.05rem;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 修為狀態面板按鈕觸發區 */
+    .btn-open-cultivation {
+      width: 100%;
+      padding: 14px 16px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--gold);
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), rgba(26, 34, 50, 0.95));
+      border: 1px solid var(--border-gold);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+
+    .btn-open-cultivation:hover {
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.32), rgba(35, 46, 68, 0.98));
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(245, 208, 97, 0.25);
+    }
+
+    /* 修為狀態面板 (Day 7 核心鎖定邏輯) */
+    .cultivation-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stat-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 14px;
+      transition: all 0.3s ease;
+      overflow: hidden;
+    }
+
+    .stat-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .stat-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .stat-val {
+      font-family: monospace;
+      font-size: 0.9rem;
+      color: var(--cyan);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.45);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    .stat-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stat-actions button {
+      flex: 1;
+      font-size: 0.78rem;
+      padding: 5px 8px;
+    }
+
+    /* 鎖定樣式 .is-locked 與鎖定遮罩 */
+    .stat-card.is-locked {
+      border-color: rgba(255, 82, 82, 0.25);
+    }
+
+    .stat-card.is-locked .stat-card-content {
+      filter: grayscale(0.85) opacity(0.35);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .lock-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 14, 20, 0.72);
+      backdrop-filter: blur(2px);
+      z-index: 5;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 10px;
+    }
+
+    .stat-card.is-locked .lock-overlay,
+    .map-node.is-locked .lock-overlay {
+      display: flex;
+    }
+
+    .lock-badge {
+      background: rgba(255, 82, 82, 0.2);
+      border: 1px solid rgba(255, 82, 82, 0.5);
+      color: #ff8a80;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+
+    .lock-desc {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* 地圖中樞 (含新手中心 & Day 7 鎖定) */
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .map-node {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px;
+      transition: all 0.25s ease;
+      overflow: hidden;
+    }
+
+    .map-node.novice-center {
+      border-color: rgba(77, 238, 234, 0.45);
+      background: linear-gradient(145deg, rgba(20, 42, 54, 0.9), rgba(26, 34, 50, 0.92));
+    }
+
+    .map-node h3 {
+      font-size: 0.95rem;
+      color: var(--gold);
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .map-node.novice-center h3 {
+      color: var(--cyan);
+    }
+
+    .map-node p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    /* 探索街區按鈕樣式 */
+    button.map-explore-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid rgba(77, 238, 234, 0.45);
+      background: linear-gradient(135deg, rgba(77, 238, 234, 0.14), #1e293b);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button.map-explore-btn:hover,
+    button.map-explore-btn:focus-visible {
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.22), #2d3b55);
+      border-color: var(--gold);
+      color: var(--gold);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(245, 208, 97, 0.2);
+      outline: none;
+    }
+
+    /* 對話框內「念系統(Motif)【 凡人新手村試煉】」連結按鈕樣式 */
+    a.motif-trial-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid rgba(245, 208, 97, 0.65);
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.2), rgba(179, 136, 255, 0.18), rgba(30, 41, 59, 0.95));
+      color: var(--gold);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      transition: all 0.22s ease;
+    }
+
+    a.motif-trial-btn:hover,
+    a.motif-trial-btn:focus-visible {
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.34), rgba(77, 238, 234, 0.22), rgba(45, 59, 85, 0.98));
+      border-color: var(--cyan);
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(245, 208, 97, 0.28);
+      outline: none;
+    }
+
+    /* 活躍天數解鎖進程時間軸 (Day 7 ~ Day 149) */
+    .timeline-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
+    .timeline-container::-webkit-scrollbar {
+      width: 6px;
+    }
+    .timeline-container::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.3);
+      border-radius: 3px;
+    }
+
+    .milestone-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid #475569;
+      border-radius: 8px;
+      padding: 14px;
+      transition: all 0.3s ease;
+    }
+
+    .milestone-card.is-reached {
+      border-left-color: var(--gold);
+      background: rgba(30, 41, 59, 0.95);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+    }
+
+    .milestone-card.is-current {
+      border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(245, 208, 97, 0.18);
+    }
+
+    .milestone-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .milestone-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .milestone-card.is-reached .milestone-title {
+      color: var(--gold);
+    }
+
+    .day-tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    .milestone-card.is-reached .day-tag {
+      background: rgba(245, 208, 97, 0.2);
+      color: var(--gold);
+    }
+
+    .version-tag {
+      font-size: 0.72rem;
+      font-family: monospace;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(179, 136, 255, 0.16);
+      color: var(--purple);
+      border: 1px solid rgba(179, 136, 255, 0.3);
+    }
+
+    .milestone-lore {
+      font-size: 0.83rem;
+      color: #cbd5e1;
+      margin-bottom: 8px;
+      padding: 8px 10px;
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 6px;
+    }
+
+    .milestone-features {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .milestone-features li::before {
+      content: "◆ ";
+      color: var(--gold-dim);
+    }
+
+    .milestone-card.is-reached .milestone-features {
+      color: #e2e8f0;
+    }
+
+    /* 系統狀態紀錄 Log */
+    .sys-log {
+      margin-top: 14px;
+      background: #07090d;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: monospace;
+      font-size: 0.78rem;
+      height: 135px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .log-entry {
+      color: #94a3b8;
+    }
+    .log-entry.warn {
+      color: #ff8a80;
+    }
+    .log-entry.ok {
+      color: #69f0ae;
+    }
+    .log-entry.info {
+      color: #4deeea;
+    }
+
+    /* 通用 Modal 樣式 */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #131a26;
+      border: 1px solid var(--cyan);
+      border-radius: 12px;
+      max-width: 480px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-box h3 {
+      color: var(--cyan);
+      margin-bottom: 10px;
+      font-size: 1.1rem;
+    }
+
+    .modal-box p {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .novice-rewards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    /* 「夢境訓練七日」核心進度設計對話框樣式 */
+    .dream-modal-box {
+      background: #101622;
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    .dream-modal-header {
+      padding: 16px 22px;
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.16), rgba(18, 24, 36, 0.95));
+      border-bottom: 1px solid var(--border-gold);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dream-modal-header h3 {
+      color: var(--gold);
+      font-size: 1.15rem;
+      letter-spacing: 0.5px;
+      margin: 0;
+    }
+
+    .dream-modal-body {
+      padding: 18px 22px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .dream-modal-body::-webkit-scrollbar {
+      width: 6px;
+    }
+    .dream-modal-body::-webkit-scrollbar-thumb {
+      background: rgba(212, 175, 55, 0.35);
+      border-radius: 3px;
+    }
+
+    .dream-day-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--cyan);
+      border-radius: 10px;
+      padding: 14px 16px;
+      transition: border-color 0.2s ease;
+    }
+
+    .dream-day-card.day-reached {
+      border-left-color: var(--gold);
+    }
+
+    .dream-day-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .dream-day-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .dream-day-status {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 4px;
+      background: rgba(77, 238, 234, 0.12);
+      color: var(--cyan);
+      border: 1px solid rgba(77, 238, 234, 0.3);
+    }
+
+    .dream-day-detail {
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+      line-height: 1.55;
+    }
+
+    .dream-day-detail strong {
+      color: var(--cyan);
+    }
+
+    .dream-ep-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+    }
+
+    /* 劇集超連結按鈕樣式（含播放圖示與 Hover 互動） */
+    .dream-ep-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 8px;
+      text-decoration: none;
+      background: linear-gradient(135deg, rgba(179, 136, 255, 0.16), rgba(30, 41, 59, 0.92));
+      border: 1px solid rgba(179, 136, 255, 0.42);
+      color: #f1f5f9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+      transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .dream-ep-btn:hover,
+    .dream-ep-btn:focus-visible {
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.24), rgba(179, 136, 255, 0.28));
+      border-color: var(--gold);
+      color: #ffffff;
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(245, 208, 97, 0.22), 0 0 10px rgba(179, 136, 255, 0.3);
+      outline: none;
+    }
+
+    .dream-ep-btn:active {
+      transform: translateY(0);
+    }
+
+    .dream-ep-btn .play-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 82, 82, 0.22);
+      border: 1px solid rgba(255, 82, 82, 0.65);
+      color: #ff6b6b;
+      font-size: 0.62rem;
+      line-height: 1;
+      transition: all 0.2s ease;
+    }
+
+    .dream-ep-btn:hover .play-icon {
+      background: #ff3b3b;
+      border-color: #ff3b3b;
+      color: #ffffff;
+      transform: scale(1.1);
+    }
+
+    .dream-ep-btn .ep-prefix {
+      color: var(--purple);
+      font-weight: 600;
+      transition: color 0.2s ease;
+    }
+
+    .dream-ep-btn:hover .ep-prefix {
+      color: #e2d4ff;
+    }
+
+    .dream-ep-btn .ep-code {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .dream-ep-btn .ext-arrow {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-left: 2px;
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .dream-ep-btn:hover .ext-arrow {
+      color: var(--gold);
+      transform: translate(2px, -2px);
+    }
+
+    .dream-modal-footer {
+      padding: 12px 22px;
+      border-top: 1px solid var(--border-subtle);
+      background: rgba(11, 14, 20, 0.7);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+  </style>
+</head>
+<body>
+  <!-- 全螢幕背景靈氣粒子畫布 -->
+  <canvas id="reiki-canvas"></canvas>
+
+  <div class="app-shell">
+    <!-- 頂部控制列 -->
+    <header class="top-bar">
+      <div class="title-group">
+        <h1>
+          <span>都市修真・靈氣復甦進程</span>
+          <span class="era-badge" id="current-era-badge">凡人夢境期</span>
+        </h1>
+        <p>活躍天數解鎖系統（ 靈 氣 覺 醒 ）｜百里三卷 奇門遁甲卷一 ( 先學習之60甲子篇 )</p>
+      </div>
+
+      <!-- 互動測試控制 -->
+      <div class="debug-controls" aria-label="互動測試控制">
+        <span class="day-counter">活躍天數：<strong id="active-days-display">5</strong> 天</span>
+        <button type="button" id="btn-minus-day">-1 天</button>
+        <button type="button" id="btn-plus-day">+1 天</button>
+        <button type="button" class="btn-primary" id="btn-set-7">設為 7 天解鎖</button>
+        <div style="width: 100%; display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px;">
+          <span style="font-size: 0.72rem; color: var(--text-muted); align-self: center; margin-right: 4px;">快速跳轉進程：</span>
+          <button type="button" class="btn-quick" data-jump="5">5天(未解鎖)</button>
+          <button type="button" class="btn-quick" data-jump="7">7天(夢境七日)</button>
+          <button type="button" class="btn-quick" data-jump="10">10天(靈氣畫布)</button>
+          <button type="button" class="btn-quick" data-jump="28">28天(五行戰鬥)</button>
+          <button type="button" class="btn-quick" data-jump="35">35天(BOSS變身)</button>
+          <button type="button" class="btn-quick" data-jump="61">61天(禁區特效)</button>
+          <button type="button" class="btn-quick" data-jump="126">126天(域外兌換)</button>
+          <button type="button" class="btn-quick" data-jump="149">149天(輪迴系統)</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 同步更新橫幅提示 -->
+    <div id="status-banner" class="status-banner locked-banner" role="status">
+      <span id="banner-text">⚠️ 夢境訓練七日尚未完成（目前 5 / 7 天）：修為狀態四項核心與地圖「新手中心」已自動鎖定。</span>
+      <span id="banner-sub" style="font-size: 0.8rem; opacity: 0.85;">新手角色門檻</span>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="main-grid">
+      <!-- 左側：修為狀態面板（已調整為可點擊開啟「夢境訓練七日」核心進度設計對話框的按鈕） -->
+      <section class="panel" aria-labelledby="btn-cultivation-panel">
+        <button type="button" id="btn-cultivation-panel" class="btn-open-cultivation" aria-haspopup="dialog">
+          <span>⚡ 修為狀態面板</span>
+          <span id="cultivation-state-tag" style="font-size: 0.78rem; color: var(--crimson);">已鎖定｜點擊檢視夢境七日</span>
+        </button>
+
+        <div class="cultivation-list" id="cultivation-list">
+          <!-- 1. 靈氣 -->
+          <div class="stat-card is-locked" data-cultivation-item="aura">
+            <div class="lock-overlay">
+              <span class="lock-badge">🔒 活躍天數未滿 7 天</span>
+              <span class="lock-desc">完成「夢境訓練七日」後自動開啟靈氣感應</span>
+            </div>
+            <div class="stat-card-content">
+              <div class="stat-card-top">
+                <span class="stat-name" style="color: var(--cyan);">✦ 靈氣</span>
+                <span class="stat-val" id="val-aura">120 / 500</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-aura" style="width: 24%; background: var(--cyan);"></div>
+              </div>
+              <div class="stat-actions">
+                <button type="button" class="cultivate-btn" data-type="aura" data-delta="35">吸氣吐納 (+35)</button>
+                <button type="button" class="cultivate-btn" data-type="aura" data-delta="100">週天運轉 (+100)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. 進階書 -->
+          <div class="stat-card is-locked" data-cultivation-item="manual">
+            <div class="lock-overlay">
+              <span class="lock-badge">🔒 活躍天數未滿 7 天</span>
+              <span class="lock-desc">自我察覺未覺醒，無法參悟進階功法殘卷</span>
+            </div>
+            <div class="stat-card-content">
+              <div class="stat-card-top">
+                <span class="stat-name" style="color: var(--gold);">📜 進階書✾靈氣引器訣</span>
+                <span class="stat-val" id="val-manual">第 1 層 (15%)</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-manual" style="width: 15%; background: var(--gold);"></div>
+              </div>
+              <div class="stat-actions">
+                <button type="button" class="cultivate-btn" data-type="manual" data-delta="20">研讀器訣 (+20%)</button>
+                <button type="button" class="cultivate-btn" data-type="manual" data-delta="50">法寶熟練 (+50%)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. 生命 HP -->
+          <div class="stat-card is-locked" data-cultivation-item="hp">
+            <div class="lock-overlay">
+              <span class="lock-badge">🔒 活躍天數未滿 7 天</span>
+              <span class="lock-desc">氣血測試儀未啟動，生命鍛體功能關閉</span>
+            </div>
+            <div class="stat-card-content">
+              <div class="stat-card-top">
+                <span class="stat-name" style="color: var(--crimson);">❤️ 生命 HP</span>
+                <span class="stat-val" id="val-hp">850 / 1000</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-hp" style="width: 85%; background: var(--crimson);"></div>
+              </div>
+              <div class="stat-actions">
+                <button type="button" class="cultivate-btn" data-type="hp" data-delta="150">氣血調息 (+150)</button>
+                <button type="button" class="cultivate-btn" data-type="hp" data-delta="300">淨化輔品 (+300)</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. 內力 MP -->
+          <div class="stat-card is-locked" data-cultivation-item="mp">
+            <div class="lock-overlay">
+              <span class="lock-badge">🔒 活躍天數未滿 7 天</span>
+              <span class="lock-desc">丹田未闢，無法凝聚與調動內力</span>
+            </div>
+            <div class="stat-card-content">
+              <div class="stat-card-top">
+                <span class="stat-name" style="color: var(--purple);">🔮 內力 MP</span>
+                <span class="stat-val" id="val-mp">240 / 400</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" id="bar-mp" style="width: 60%; background: var(--purple);"></div>
+              </div>
+              <div class="stat-actions">
+                <button type="button" class="cultivate-btn" data-type="mp" data-delta="60">打坐回氣 (+60)</button>
+                <button type="button" class="cultivate-btn" data-type="mp" data-delta="160">靈氣灌注 (+160)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 系統狀態紀錄 -->
+        <div style="margin-top: 16px;">
+          <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">📋 系統狀態紀錄（同步聯動）</div>
+          <div class="sys-log" id="sys-log" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 右側：地圖中樞（含新手中心）與 活躍天數解鎖進程 -->
+      <div style="display: flex; flex-direction: column; gap: 18px;">
+        <!-- 地圖中樞 -->
+        <section class="panel" aria-labelledby="map-heading">
+          <div class="panel-header">
+            <h2 id="map-heading">🗺️ 都市修真地圖中樞</h2>
+            <span style="font-size: 0.78rem; color: var(--text-muted);">新增功能：新手中心（需活躍天數 ≥ 7）</span>
+          </div>
+
+          <div class="map-grid">
+            <!-- 新增功能：新手中心 (未到活躍天數 7 自動關閉) -->
+            <div class="map-node novice-center is-locked" id="map-novice-center">
+              <div class="lock-overlay">
+                <span class="lock-badge">🔒 新手中心已關閉</span>
+                <span class="lock-desc">需達活躍天數 7 天開啟</span>
+              </div>
+              <h3>
+                <span>🏯 新手中心</span>
+                <span style="font-size: 0.7rem; padding: 1px 6px; border: 1px solid var(--cyan); border-radius: 4px;">NEW</span>
+              </h3>
+              <p>MT 特殊機構設立的新人覺醒引導所，領取夢境訓練補給、基礎靈根檢測與入門功法。</p>
+              <button type="button" id="btn-enter-novice" style="width: 100%; border-color: var(--cyan); color: var(--cyan);">
+                進入新手中心
+              </button>
+            </div>
+
+            <!-- 其他地圖節點連動展示 -->
+            <div class="map-node">
+              <h3><span>🏙️ 凡人街區（初始）</span></h3>
+              <p>靈氣復甦前夕的日常都市，適合進行夢境察覺與基礎體能鍛鍊。</p>
+              <button
+                type="button"
+                id="btn-explore-district"
+                class="map-explore-btn"
+                data-map="凡人街區"
+                aria-haspopup="dialog"
+              >探索街區</button>
+            </div>
+
+            <div class="map-node is-locked" id="map-spirit-wilds">
+              <div class="lock-overlay">
+                <span class="lock-badge">🔒 活躍天數 28 解鎖</span>
+                <span class="lock-desc">靈氣初現期・變異動植物區域</span>
+              </div>
+              <h3><span>🌲 世界轉變（28天）</span></h3>
+              <p>動植物可能因為吸收靈氣而變異成「妖獸」或「靈獸」；普通人則有機會透過修煉武道、法術、覺醒異能或契約系統來踏上超凡之路。靈氣初現期（變異動植物）。全球靈氣剛開始復甦，山林與海洋中的動植物率先變異。</p>
+              <button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>
+            </div>
+
+            <div class="map-node is-locked" id="map-samsara">
+              <div class="lock-overlay">
+                <span class="lock-badge">🔒 活躍天數 149 解鎖</span>
+                <span class="lock-desc">問心劫・輪迴境考 (map_5)</span>
+              </div>
+              <h3><span>☯️ 輪迴境考（149天）</span></h3>
+              <p>直面心魔・真身覺醒，通關後可踏入輪迴轉世與小主靈系統。</p>
+              <button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 活躍天數解鎖進程總覽 -->
+        <section class="panel" aria-labelledby="progression-heading">
+          <div class="panel-header">
+            <h2 id="progression-heading">⏳ 活躍天數解鎖進程時間軸（7天 ～ 149天）</h2>
+            <span id="unlocked-count-badge" style="font-size: 0.78rem; color: var(--gold);">已解鎖 0 / 7 階段</span>
+          </div>
+
+          <div class="timeline-container" id="timeline-container"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- 探索街區對話框 -->
+  <div class="modal-backdrop" id="district-modal" role="dialog" aria-modal="true" aria-labelledby="district-modal-title">
+    <div class="modal-box">
+      <h3 id="district-modal-title">🏙️ 凡人街區・街區探索</h3>
+      <p>靈氣復甦前夕的日常都市街區，可在此進行夢境察覺、基礎體能鍛鍊，或前往挑戰念系統試煉。</p>
+      <div class="novice-rewards">
+        <a
+          class="motif-trial-btn"
+          id="btn-motif-trial"
+          href="https://youtu.be/Yv4M8gtLtXs?si=hPyOZxQl87_aoM3V"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="前往觀看 念系統(Motif)【 凡人新手村試煉】（開新分頁）"
+        >
+          <span>⚡ 念系統(Motif)【 凡人新手村試煉】</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div style="text-align: right;">
+        <button type="button" id="btn-close-district">關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 「夢境訓練七日」核心進度設計對話框 -->
+  <div class="modal-backdrop" id="dream-training-modal" role="dialog" aria-modal="true" aria-labelledby="dream-modal-title">
+    <div class="dream-modal-box">
+      <div class="dream-modal-header">
+        <h3 id="dream-modal-title">🌙 「夢境訓練七日」核心進度設計</h3>
+        <button type="button" id="btn-close-dream-top" aria-label="關閉對話框">✕ 關閉</button>
+      </div>
+      <div class="dream-modal-body" id="dream-modal-body">
+        <!-- 由 JS 動態渲染七日核心進度與可點擊劇集按鈕 -->
+      </div>
+      <div class="dream-modal-footer">
+        <span id="dream-modal-progress-text" style="font-size: 0.82rem; color: var(--cyan);">目前夢境訓練進度：5 / 7 日</span>
+        <button type="button" class="btn-primary" id="btn-close-dream-bottom">確認返回</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新手中心互動彈窗 -->
+  <div class="modal-backdrop" id="novice-modal" role="dialog" aria-modal="true" aria-labelledby="novice-modal-title">
+    <div class="modal-box">
+      <h3 id="novice-modal-title">🏯 MT 覺醒機構・新手中心</h3>
+      <p>恭喜通過「夢境訓練七日」！自我察覺能力已覺醒，修為狀態四項核心與新手引導服務全面開放。</p>
+      <div class="novice-rewards">
+        <button type="button" id="btn-novice-kit">🎁 領取新人靈氣補給（靈氣 +150、內力 +100）</button>
+        <button type="button" id="btn-novice-body">🩺 氣血與靈能體檢（生命 HP 恢復至滿值）</button>
+        <button type="button" id="btn-novice-book">📖 領悟《靈氣引器訣》（進階書 +35%）</button>
+      </div>
+      <div style="text-align: right;">
+        <button type="button" id="btn-close-novice">關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. 活躍天數門檻設定與核心狀態
+    // ==========================================
+    const UNLOCK_ACTIVE_DAYS = 7;
+
+    const state = {
+      activeDays: 5, // 預設 5 天，方便直接測試未滿 7 天的鎖定狀態
+      aura: 120,
+      auraMax: 500,
+      manualLevel: 1,
+      manualProgress: 15,
+      hp: 850,
+      hpMax: 1000,
+      mp: 240,
+      mpMax: 400
+    };
+
+    // 「夢境訓練七日」核心進度設計資料（22 個劇集皆附帶對應 HTTPS YouTube 影片連結）
+    const DREAM_TRAINING_DAYS = [
+      {
+        dayNum: 1,
+        title: "第一日：錨點建立（現實與虛幻的邊界）",
+        goal: "學會辨識自己是否身處夢境，防止精神被魔幻世界的幻象吞噬。",
+        mechanism: "尋找「現實錨點」（如不會變化的隨身物品、特定的呼吸頻率），這是未來在野外遭遇精神系魔物時的保命基礎。",
+        episodes: [
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP1",
+            url: "https://www.youtube.com/watch?v=g-srSvsiir0&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=16"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP2",
+            url: "https://www.youtube.com/watch?v=ki1VnrbKEhc&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=15"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP3",
+            url: "https://www.youtube.com/watch?v=5DQynjkHYR8&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=13"
+          }
+        ]
+      },
+      {
+        dayNum: 2,
+        title: "第二日：感官剝離與重塑（魔力感知）",
+        goal: "關閉視覺依賴，用「直覺」與「精神力」感知周遭環境。",
+        mechanism: "在完全黑暗的夢境迷宮中，察覺情緒波動與魔力流動的「色彩」或「溫度」。",
+        episodes: [
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP4",
+            url: "https://www.youtube.com/watch?v=gr6fTDxIit0&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=12"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP5",
+            url: "https://www.youtube.com/watch?v=aoV2xZTctrs&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=11"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP6",
+            url: "https://www.youtube.com/watch?v=Ws6YOOxE-sQ&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=10"
+          }
+        ]
+      },
+      {
+        dayNum: 3,
+        title: "第三日：恐懼具現化（情緒控管）",
+        goal: "面對內心深處的創傷或恐懼，明白在這個世界「失控的情緒會招來災厄」。",
+        mechanism: "夢境會將主角最害怕的事物實體化，玩家必須透過「接納」而非「逃避或硬拚」來化解危機。",
+        episodes: [
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP7",
+            url: "https://www.youtube.com/watch?v=LKcH4KzoBVU&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=9"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP8",
+            url: "https://www.youtube.com/watch?v=H8F4H_KUKsU&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=8"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP9",
+            url: "https://www.youtube.com/watch?v=0l6BZpcKPzY&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=7"
+          }
+        ]
+      },
+      {
+        dayNum: 4,
+        title: "第四日：空間折疊與意念移動（精神力運用）",
+        goal: "打破物理常識，學習用「堅定的自我認知」改變局部環境。",
+        mechanism: "透過改變對自我的認知（例如：堅信自己能呼吸轉化），在空空的丹田間轉換進行雙龍出海與學會升級自身的兩儀。",
+        episodes: [
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP10",
+            url: "https://www.youtube.com/watch?v=2mx2OBXJPZ8&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=6"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP11",
+            url: "https://www.youtube.com/watch?v=BfXOOseXcB0&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=5"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP12",
+            url: "https://www.youtube.com/watch?v=23MDr4ezTpo&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=4"
+          }
+        ]
+      },
+      {
+        dayNum: 5,
+        title: "第五日：他者意識的入侵（精神防禦）",
+        goal: "築起心靈高牆，抵禦外來意志的窺探與奪舍。",
+        mechanism: "在夢境中會出現偽裝成親友或導師的「心魔」，玩家需透過自我察覺（發現對話中的邏輯漏洞或情感違和感）將其識破。",
+        episodes: [
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP13",
+            url: "https://www.youtube.com/watch?v=U601UNR-a-Y&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=3"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP14",
+            url: "https://www.youtube.com/watch?v=Usg0MkKk8P0&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=2"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP15",
+            url: "https://www.youtube.com/watch?v=-cCkTaIPcco&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=17&pp=iAQB0gcJCagIAYcqIYzv"
+          }
+        ]
+      },
+      {
+        dayNum: 6,
+        title: "第六日：夢境編織與法則改寫（能力覺醒）",
+        goal: "從「被動適應夢境」轉為「主動創造規則」，初步覺醒專屬於主角的魔幻天賦。",
+        mechanism: "根據前五日的選擇與心理傾向，在夢中具現化出第一把手持法寶或第一個專屬技能。",
+        episodes: [
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP16",
+            url: "https://www.youtube.com/watch?v=ySXEY9mKEw8&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=19"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP17",
+            url: "https://www.youtube.com/watch?v=hWqsDmqxDE0&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=20"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP18",
+            url: "https://www.youtube.com/watch?v=7fNY2CAQ9Q4&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=21"
+          }
+        ]
+      },
+      {
+        dayNum: 7,
+        title: "第七日：自我整合與破繭（最終試煉）",
+        goal: "直面「理想中的自己」與「真實的自己」，完成靈魂的淬鍊並正式甦醒。",
+        mechanism: "與完全複製自己能力與記憶的「鏡像自我」對決，唯有真正理解並接納自身缺陷，才能打破夢境，踏入真實的魔幻世界。",
+        episodes: [
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP19",
+            url: "https://www.youtube.com/watch?v=QUw0tSrBymg&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=22"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢EP20",
+            url: "https://www.youtube.com/watch?v=5cKBsgTF_4w&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=23"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢預知",
+            url: "https://www.youtube.com/watch?v=mvt5-8k2v6o&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=17"
+          },
+          {
+            label: "隱世高人 : 素紙手化心也",
+            ep: "解夢對決",
+            url: "https://www.youtube.com/watch?v=ExSCHqMGYcw&list=PLzWx6DMIje2xlCWe0jdTsOadLGtKZcROF&index=14"
+          }
+        ]
+      }
+    ];
+
+    // 完整活躍天數解鎖進程資料（Day 7 ~ Day 149）
+    const MILESTONES = [
+      {
+        day: 7,
+        era: "夢境覺醒期",
+        title: "夢境訓練七日・修為與新手中心解鎖",
+        version: "v1 in the course of time",
+        lore: "為了生存在這個魔幻世界，玩家將進行自我察覺能力的「夢境訓練七日」。",
+        features: [
+          "活躍天數門檻（ 靈 氣 入體 與 覺 醒 時間 ）：達成後解鎖修為狀態中的「靈氣、進階書、生命 HP、內力 MP」。",
+          "地圖中樞新增「新手中心」功能，未滿 7 天自動關閉並加上鎖定遮罩。"
+        ]
+      },
+      {
+        day: 10,
+        era: "靈氣復甦初期",
+        title: "都市修真 / 靈氣復甦・物理水滴畫布與陣法控制台",
+        version: "v2 in the course of time",
+        lore: "現代社會突然迎來靈氣復甦，MT成立特殊機構管理修真者，玩家從普通凡人或耍廢人生開始崛起。",
+        features: [
+          "全螢幕背景透明物理畫布：結合 gravity（重力）、windEffect（風向）、bounceFactor（反彈）與金黃靈氣光暈陰影。",
+          "v2 陣法控制台與即時數據面板 (v2-control-panel & v2-stats)：支援調整粒子密度、速度倍率與即時 FPS 監控。"
+        ]
+      },
+      {
+        day: 28,
+        era: "靈氣初現期",
+        title: "世界轉變・五行天靈根與 1D20 戰鬥曲線",
+        version: "v3 in the course of time",
+        lore: "沉寂的修仙者、隱世家族與古老門派紛紛浮現；山林與海洋動植物率先變異成具備靈智的「獸王」或「古樹」。",
+        features: [
+          "命中與傷害曲線 (getPhysicalDmg & stretchHitValue)：導入 1D20 判定（1 必失誤、20 必重擊、19 擦傷）與 DR 防禦減免。",
+          "連擊、雙擊與共鳴追加打擊 (procCombo & wandLightArrowProc) 附帶獨立暴擊與吸血。",
+          "五行相剋（金木土水火，剋制 ×1.4 / 被剋 ×0.6）與即時 DPS 輸出統計面板 (_dps)。"
+        ]
+      },
+      {
+        day: 35,
+        era: "秘境降臨期",
+        title: "BOSS 進程變身與本圖效率統計",
+        version: "v4 in the course of time",
+        lore: "MT 開發氣血與靈能測試儀量化寄生與宿主轉化值；高階修士身內天地出現空間裂縫與上古秘境，守護者甦醒。",
+        features: [
+          "本圖效率統計（Efficiency Audit）：計算每 10 分鐘經驗／靈氣獲取效率，自訂掉落追蹤（localStorage 保留）。",
+          "多段變身頭目機制 (doMobTransform)：頭目 HP 降至門檻或遭一擊打穿時觸發狂暴／真身二階變身。",
+          "統一金幣曲線公式（M = 20 + 3L + 0.06L²）與額外「進階書」掉落判定。"
+        ]
+      },
+      {
+        day: 61,
+        era: "禁區復甦期",
+        title: "遠古禁區至尊出世與 WuxiaVFX 戰鬥特效引擎",
+        version: "v5 in the course of time",
+        lore: "靈氣濃度足以支撐高階強者活動，玩家使用靈眼發掘招式具象化，驚動仙田、洞府、輪迴等生命禁區內的遠古至尊。",
+        features: [
+          "WuxiaVFX 純 DOM/CSS/WAAPI 特效引擎掛載至戰場容器與核心圓陣，支援分頁切換自動清理。",
+          "五行天靈根即時切換列（火、土、金、木、水），動態改變浮動傷害、屬性標籤與斬擊弧光色彩。",
+          "拋物線血滴噴濺、重擊畫面震動、受擊紅閃與頭目紅金雙層脈衝氣場 (vfx-boss-aura)。"
+        ]
+      },
+      {
+        day: 126,
+        era: "域外妖物入侵期",
+        title: "空界魔神降臨・三位隱世高人秘寶兌換",
+        version: "v6 in the course of time",
+        lore: "地球暴露於大道座標，引來域外天魔與異空間高維文明；隱世大能向新手拋出橄欖枝、法寶與底牌。",
+        features: [
+          "開啟古物與奇珍兌換（3 位在空界的隱世高人）：提供「以物易物」秘寶與高階防具交換路線。",
+          "境界試煉里程碑：標記 Lv.15、Lv.99、Lv.200、Lv.300 成長階段，確保取得對應強度裝備。",
+          "特殊道具保護提示：信物、日記本、遺物、證明戒指與魔法寶石優先留存兌換。"
+        ]
+      },
+      {
+        day: 149,
+        era: "問心劫・輪迴之境",
+        title: "輪迴境考通關・輪迴轉世與小主靈 29 秒場域威壓",
+        version: "v7 in the course of time",
+        lore: "經歷紅塵歷練與生死法則洗禮，看破虛妄、守住本心，逐層轉化出真我。",
+        features: [
+          "輪迴境考通關與輪迴轉世 (enterReincarnationSystem)：擊敗《前排境界的心魔・真身覺醒》解鎖輪迴。",
+          "轉世保留四維屬性、裝備、功法、靈氣與靈根，等級重置為 Lv.1 疊加成長並累計「輪迴·N世」徽章。",
+          "小主靈伴生與 29 秒場域威壓 VFX：每 29 秒釋放全陣紫金衝擊波，無視防禦造成 1000 點固定真實傷害。"
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 2. 系統狀態紀錄器
+    // ==========================================
+    const sysLogEl = document.getElementById("sys-log");
+    function addSystemLog(msg, level = "normal") {
+      const now = new Date();
+      const ts = now.toTimeString().split(" ")[0];
+      const div = document.createElement("div");
+      div.className = `log-entry ${level}`;
+      div.textContent = `[${ts}] ${msg}`;
+      sysLogEl.prepend(div);
+    }
+
+    // ==========================================
+    // 3. 渲染「夢境訓練七日」對話框內容（可點擊 YouTube 按鈕）
+    // ==========================================
+    function renderDreamTrainingModal() {
+      const bodyEl = document.getElementById("dream-modal-body");
+      const progressTextEl = document.getElementById("dream-modal-progress-text");
+      const completedDays = Math.min(7, state.activeDays);
+
+      progressTextEl.textContent = `目前夢境訓練進度：${completedDays} / 7 日${state.activeDays >= 7 ? "（已圓滿破繭）" : ""}`;
+
+      bodyEl.innerHTML = DREAM_TRAINING_DAYS.map((item) => {
+        const isReached = state.activeDays >= item.dayNum;
+        const epsHtml = item.episodes
+          .map(
+            (e) =>
+              `<a class="dream-ep-btn" href="${e.url}" target="_blank" rel="noopener noreferrer" data-ep-title="${e.label} ${e.ep}" title="前往觀看 ${e.label} ${e.ep}（開新分頁）">
+                <span class="play-icon" aria-hidden="true">▶</span>
+                <span class="ep-prefix">${e.label}</span>
+                <span class="ep-code">${e.ep}</span>
+                <span class="ext-arrow" aria-hidden="true">↗</span>
+              </a>`
+          )
+          .join("");
+
+        return `
+          <article class="dream-day-card ${isReached ? "day-reached" : ""}">
+            <div class="dream-day-header">
+              <div class="dream-day-title">${item.title}</div>
+              <span class="dream-day-status">${isReached ? "✓ 已覺察完成" : "待訓練"}</span>
+            </div>
+            <div class="dream-day-detail"><strong>訓練目標：</strong>${item.goal}</div>
+            <div class="dream-day-detail"><strong>核心機制：</strong>${item.mechanism}</div>
+            <div class="dream-ep-list">${epsHtml}</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // ==========================================
+    // 4. 解鎖與關閉聯動核心函式
+    // ==========================================
+    let previousUnlockedState = null;
+
+    function syncUnlockState() {
+      const days = state.activeDays;
+      const isUnlocked = days >= UNLOCK_ACTIVE_DAYS;
+
+      // 更新天數顯示
+      document.getElementById("active-days-display").textContent = days;
+
+      // 1) 修為狀態四項（靈氣、進階書、生命 HP、內力 MP）鎖定與解鎖
+      const statCards = document.querySelectorAll("[data-cultivation-item]");
+      statCards.forEach((card) => {
+        const buttons = card.querySelectorAll("button");
+        if (isUnlocked) {
+          card.classList.remove("is-locked");
+          buttons.forEach((btn) => {
+            btn.disabled = false;
+            btn.removeAttribute("aria-disabled");
+          });
+        } else {
+          card.classList.add("is-locked");
+          buttons.forEach((btn) => {
+            btn.disabled = true;
+            btn.setAttribute("aria-disabled", "true");
+          });
+        }
+      });
+
+      // 2) 地圖「新手中心」解鎖條件聯動（未到活躍天數 7 關閉新手中心）
+      const noviceCard = document.getElementById("map-novice-center");
+      const noviceBtn = document.getElementById("btn-enter-novice");
+      if (isUnlocked) {
+        noviceCard.classList.remove("is-locked");
+        noviceBtn.disabled = false;
+        noviceBtn.removeAttribute("aria-disabled");
+      } else {
+        noviceCard.classList.add("is-locked");
+        noviceBtn.disabled = true;
+        noviceBtn.setAttribute("aria-disabled", "true");
+        // 若新手中心彈窗正開著且天數回落 < 7，自動關閉彈窗
+        document.getElementById("novice-modal").classList.remove("open");
+      }
+
+      // 3) 橫幅提示與修為狀態面板按鈕標籤同步更新
+      const banner = document.getElementById("status-banner");
+      const bannerText = document.getElementById("banner-text");
+      const stateTag = document.getElementById("cultivation-state-tag");
+
+      if (isUnlocked) {
+        banner.className = "status-banner unlocked-banner";
+        bannerText.textContent = `✨ 夢境訓練七日已完成（目前 ${days} / ${UNLOCK_ACTIVE_DAYS} 天）：修為狀態（靈氣、進階書、生命 HP、內力 MP）與地圖「新手中心」已全面開啟！`;
+        stateTag.textContent = "已開啟｜點擊檢視夢境七日";
+        stateTag.style.color = "var(--emerald)";
+      } else {
+        banner.className = "status-banner locked-banner";
+        bannerText.textContent = `⚠️ 夢境訓練七日尚未完成（目前 ${days} / ${UNLOCK_ACTIVE_DAYS} 天）：修為狀態四項核心與地圖「新手中心」已自動關閉鎖定。`;
+        stateTag.textContent = "已鎖定｜點擊檢視夢境七日";
+        stateTag.style.color = "var(--crimson)";
+      }
+
+      // 4) 記錄狀態切換日誌
+      if (previousUnlockedState !== isUnlocked) {
+        if (isUnlocked) {
+          addSystemLog(`活躍天數達 ${days} 天（>= ${UNLOCK_ACTIVE_DAYS}），自動解鎖修為狀態四項與地圖「新手中心」。`, "ok");
+        } else {
+          addSystemLog(`活躍天數為 ${days} 天（< ${UNLOCK_ACTIVE_DAYS}），修為狀態四項與地圖「新手中心」進入鎖定關閉狀態。`, "warn");
+        }
+        previousUnlockedState = isUnlocked;
+      }
+
+      // 5) 更新其他進程階段聯動（Day 10 畫布強化、Day 28/149 地圖與時間軸）
+      document.body.classList.toggle("unlocked-day-10", days >= 10);
+
+      const wildsNode = document.getElementById("map-spirit-wilds");
+      const wildsBtn = wildsNode.querySelector("button");
+      if (days >= 28) {
+        wildsNode.classList.remove("is-locked");
+        wildsBtn.disabled = false;
+        wildsBtn.removeAttribute("aria-disabled");
+        wildsBtn.textContent = "進入隱世山林";
+      } else {
+        wildsNode.classList.add("is-locked");
+        wildsBtn.disabled = true;
+        wildsBtn.setAttribute("aria-disabled", "true");
+        wildsBtn.textContent = "尚未開放";
+      }
+
+      const samsaraNode = document.getElementById("map-samsara");
+      const samsaraBtn = samsaraNode.querySelector("button");
+      if (days >= 149) {
+        samsaraNode.classList.remove("is-locked");
+        samsaraBtn.disabled = false;
+        samsaraBtn.removeAttribute("aria-disabled");
+        samsaraBtn.textContent = "踏入輪迴境考";
+      } else {
+        samsaraNode.classList.add("is-locked");
+        samsaraBtn.disabled = true;
+        samsaraBtn.setAttribute("aria-disabled", "true");
+        samsaraBtn.textContent = "尚未開放";
+      }
+
+      renderTimeline();
+      renderDreamTrainingModal();
+    }
+
+    // ==========================================
+    // 5. 渲染修為數值與時間軸
+    // ==========================================
+    function renderCultivationStats() {
+      document.getElementById("val-aura").textContent = `${state.aura} / ${state.auraMax}`;
+      document.getElementById("bar-aura").style.width = `${Math.min(100, (state.aura / state.auraMax) * 100)}%`;
+
+      document.getElementById("val-manual").textContent = `第 ${state.manualLevel} 層 (${state.manualProgress}%)`;
+      document.getElementById("bar-manual").style.width = `${state.manualProgress}%`;
+
+      document.getElementById("val-hp").textContent = `${state.hp} / ${state.hpMax}`;
+      document.getElementById("bar-hp").style.width = `${Math.min(100, (state.hp / state.hpMax) * 100)}%`;
+
+      document.getElementById("val-mp").textContent = `${state.mp} / ${state.mpMax}`;
+      document.getElementById("bar-mp").style.width = `${Math.min(100, (state.mp / state.mpMax) * 100)}%`;
+    }
+
+    function renderTimeline() {
+      const container = document.getElementById("timeline-container");
+      container.innerHTML = "";
+
+      let reachedCount = 0;
+      let currentEra = "凡人夢境期（未覺醒）";
+
+      MILESTONES.forEach((m, idx) => {
+        const isReached = state.activeDays >= m.day;
+        const nextMilestone = MILESTONES[idx + 1];
+        const isCurrent = isReached && (!nextMilestone || state.activeDays < nextMilestone.day);
+
+        if (isReached) {
+          reachedCount++;
+          currentEra = `${m.era}（活躍 ${m.day}+ 天）`;
+        }
+
+        const card = document.createElement("article");
+        card.className = `milestone-card ${isReached ? "is-reached" : ""} ${isCurrent ? "is-current" : ""}`;
+
+        const featuresHtml = m.features.map((f) => `<li>${f}</li>`).join("");
+
+        card.innerHTML = `
+          <div class="milestone-header">
+            <div class="milestone-title">
+              <span>${isReached ? "🟢" : "🔒"} 活躍天數 ${m.day}：${m.title}</span>
+            </div>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span class="version-tag">${m.version}</span>
+              <span class="day-tag">${isReached ? "已解鎖" : `還差 ${m.day - state.activeDays} 天`}</span>
+            </div>
+          </div>
+          <div class="milestone-lore">${m.lore}</div>
+          <ul class="milestone-features">${featuresHtml}</ul>
+        `;
+        container.appendChild(card);
+      });
+
+      document.getElementById("current-era-badge").textContent = currentEra;
+      document.getElementById("unlocked-count-badge").textContent = `已解鎖 ${reachedCount} / ${MILESTONES.length} 階段`;
+    }
+
+    // ==========================================
+    // 6. 事件綁定：修為狀態面板按鈕、探索街區對話框、劇集按鈕日誌、天數調整、修為操作、新手中心
+    // ==========================================
+    const districtModal = document.getElementById("district-modal");
+    const dreamModal = document.getElementById("dream-training-modal");
+    const noviceModal = document.getElementById("novice-modal");
+
+    document.getElementById("btn-explore-district").addEventListener("click", (e) => {
+      const mapName = e.currentTarget.getAttribute("data-map") || "凡人街區";
+      districtModal.classList.add("open");
+      addSystemLog(`開啟【${mapName}】探索對話框。`, "info");
+    });
+
+    document.getElementById("btn-motif-trial").addEventListener("click", () => {
+      addSystemLog("開啟念系統(Motif)【 凡人新手村試煉】影像連結。", "info");
+    });
+
+    document.getElementById("btn-close-district").addEventListener("click", () => {
+      districtModal.classList.remove("open");
+    });
+
+    districtModal.addEventListener("click", (e) => {
+      if (e.target === districtModal) {
+        districtModal.classList.remove("open");
+      }
+    });
+
+    document.getElementById("btn-cultivation-panel").addEventListener("click", () => {
+      renderDreamTrainingModal();
+      dreamModal.classList.add("open");
+      addSystemLog("開啟「夢境訓練七日」核心進度設計對話框。", "info");
+    });
+
+    // 點擊對話框內任一劇集按鈕時，同步寫入系統狀態日誌
+    document.getElementById("dream-modal-body").addEventListener("click", (e) => {
+      const epBtn = e.target.closest(".dream-ep-btn");
+      if (epBtn) {
+        const epTitle = epBtn.getAttribute("data-ep-title");
+        addSystemLog(`開啟夢境心法影像：【${epTitle}】`, "info");
+      }
+    });
+
+    document.getElementById("btn-close-dream-top").addEventListener("click", () => {
+      dreamModal.classList.remove("open");
+    });
+
+    document.getElementById("btn-close-dream-bottom").addEventListener("click", () => {
+      dreamModal.classList.remove("open");
+    });
+
+    dreamModal.addEventListener("click", (e) => {
+      if (e.target === dreamModal) {
+        dreamModal.classList.remove("open");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        districtModal.classList.remove("open");
+        dreamModal.classList.remove("open");
+        noviceModal.classList.remove("open");
+      }
+    });
+
+    function setActiveDays(newDays) {
+      state.activeDays = Math.max(0, Math.min(365, newDays));
+      syncUnlockState();
+    }
+
+    document.getElementById("btn-minus-day").addEventListener("click", () => {
+      setActiveDays(state.activeDays - 1);
+    });
+
+    document.getElementById("btn-plus-day").addEventListener("click", () => {
+      setActiveDays(state.activeDays + 1);
+    });
+
+    document.getElementById("btn-set-7").addEventListener("click", () => {
+      setActiveDays(7);
+    });
+
+    document.querySelectorAll("[data-jump]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetDay = parseInt(btn.getAttribute("data-jump"), 10);
+        setActiveDays(targetDay);
+        addSystemLog(`測試控制：快速設定活躍天數為 ${targetDay} 天。`, "info");
+      });
+    });
+
+    // 修為狀態操作按鈕
+    document.querySelectorAll(".cultivate-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.activeDays < UNLOCK_ACTIVE_DAYS) return;
+
+        const type = btn.getAttribute("data-type");
+        const delta = parseInt(btn.getAttribute("data-delta"), 10);
+
+        if (type === "aura") {
+          state.aura = Math.min(state.auraMax, state.aura + delta);
+          if (state.aura >= state.auraMax) {
+            state.auraMax += 250;
+            addSystemLog(`靈氣充盈突破上限！靈氣上限提升至 ${state.auraMax}。`, "ok");
+          } else {
+            addSystemLog(`運轉靈氣 +${delta}，目前靈氣 ${state.aura}/${state.auraMax}。`);
+          }
+        } else if (type === "manual") {
+          state.manualProgress += delta;
+          if (state.manualProgress >= 100) {
+            state.manualLevel += 1;
+            state.manualProgress -= 100;
+            addSystemLog(`進階書參悟圓滿！突破至第 ${state.manualLevel} 層。`, "ok");
+          } else {
+            addSystemLog(`研讀進階書 +${delta}%，目前第 ${state.manualLevel} 層 (${state.manualProgress}%)。`);
+          }
+        } else if (type === "hp") {
+          state.hp = Math.min(state.hpMax, state.hp + delta);
+          addSystemLog(`氣血調息恢復生命 +${delta}，目前 HP ${state.hp}/${state.hpMax}。`);
+        } else if (type === "mp") {
+          state.mp = Math.min(state.mpMax, state.mp + delta);
+          addSystemLog(`凝聚內力 +${delta}，目前 MP ${state.mp}/${state.mpMax}。`);
+        }
+
+        renderCultivationStats();
+      });
+    });
+
+    // 新手中心互動
+    document.getElementById("btn-enter-novice").addEventListener("click", () => {
+      if (state.activeDays < UNLOCK_ACTIVE_DAYS) return;
+      noviceModal.classList.add("open");
+      addSystemLog("進入地圖「新手中心」，開啟新人覺醒引導服務。", "info");
+    });
+
+    document.getElementById("btn-close-novice").addEventListener("click", () => {
+      noviceModal.classList.remove("open");
+    });
+
+    noviceModal.addEventListener("click", (e) => {
+      if (e.target === noviceModal) {
+        noviceModal.classList.remove("open");
+      }
+    });
+
+    document.getElementById("btn-novice-kit").addEventListener("click", () => {
+      state.aura = Math.min(state.auraMax, state.aura + 150);
+      state.mp = Math.min(state.mpMax, state.mp + 100);
+      renderCultivationStats();
+      addSystemLog("新手中心：領取新人靈氣補給（靈氣 +150、內力 +100）。", "ok");
+    });
+
+    document.getElementById("btn-novice-body").addEventListener("click", () => {
+      state.hp = state.hpMax;
+      renderCultivationStats();
+      addSystemLog("新手中心：完成氣血與靈能體檢，生命 HP 已完全恢復。", "ok");
+    });
+
+    document.getElementById("btn-novice-book").addEventListener("click", () => {
+      state.manualProgress += 35;
+      if (state.manualProgress >= 100) {
+        state.manualLevel += 1;
+        state.manualProgress -= 100;
+      }
+      renderCultivationStats();
+      addSystemLog("新手中心：領悟《靈氣引器訣》，進階書進度 +35%。", "ok");
+    });
+
+    // ==========================================
+    // 7. 全螢幕靈氣水滴物理畫布 (呼應 Day 10 v3)
+    // ==========================================
+    const canvas = document.getElementById("reiki-canvas");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    function initParticles() {
+      particles = Array.from({ length: 42 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.6 + 1.2,
+        vx: (Math.random() - 0.5) * 0.6,
+        vy: Math.random() * 1.1 + 0.4,
+        alpha: Math.random() * 0.6 + 0.3
+      }));
+    }
+    initParticles();
+
+    function animateReiki() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const isEnhanced = state.activeDays >= 10;
+
+      particles.forEach((p) => {
+        p.x += p.vx + (isEnhanced ? 0.25 : 0); // windEffect
+        p.y += p.vy * (isEnhanced ? 1.35 : 0.7); // gravity
+
+        if (p.y > canvas.height - p.r) {
+          p.y = canvas.height - p.r;
+          p.vy = -p.vy * 0.65; // bounceFactor
+          if (Math.abs(p.vy) < 0.35) {
+            p.y = -5;
+            p.x = Math.random() * canvas.width;
+            p.vy = Math.random() * 1.2 + 0.5;
+          }
+        }
+        if (p.x > canvas.width) p.x = 0;
+        if (p.x < 0) p.x = canvas.width;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = isEnhanced
+          ? `rgba(245, 208, 97, ${p.alpha})`
+          : `rgba(77, 238, 234, ${p.alpha * 0.7})`;
+        if (isEnhanced) {
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = "rgba(245, 208, 97, 0.85)";
+        } else {
+          ctx.shadowBlur = 0;
+        }
+        ctx.fill();
+      });
+
+      requestAnimationFrame(animateReiki);
+    }
+
+    // 初始化渲染
+    renderCultivationStats();
+    syncUnlockState();
+    animateReiki();
+  </script>
+</body>
+</html>
