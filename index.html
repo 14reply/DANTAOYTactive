@@ -549,6 +549,35 @@
       margin-bottom: 10px;
     }
 
+    /* 進入隱世山林按鈕樣式（活躍天數 >= 28 解鎖後為超連結按鈕） */
+    a.map-hermit-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-decoration: none;
+      border: 1px solid rgba(76, 175, 80, 0.6);
+      background: linear-gradient(135deg, rgba(76, 175, 80, 0.24), rgba(77, 238, 234, 0.16), #1e293b);
+      color: #a5f3fc;
+      box-shadow: 0 2px 10px rgba(76, 175, 80, 0.2);
+      transition: all 0.2s ease;
+    }
+
+    a.map-hermit-btn:hover,
+    a.map-hermit-btn:focus-visible {
+      background: linear-gradient(135deg, rgba(245, 208, 97, 0.32), rgba(76, 175, 80, 0.32), #2d3b55);
+      border-color: var(--gold);
+      color: #ffffff;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(76, 175, 80, 0.32);
+      outline: none;
+    }
+
     /* 輪迴境考按鈕樣式（解鎖後為超連結按鈕） */
     .map-samsara-btn {
       display: inline-flex;
@@ -1260,7 +1289,9 @@
               </div>
               <h3><span>🌲 世界轉變（28天）</span></h3>
               <p>動植物可能因為吸收靈氣而變異成「妖獸」或「靈獸」；普通人則有機會透過修煉武道、法術、覺醒異能或契約系統來踏上超凡之路。靈氣初現期（變異動植物）。全球靈氣剛開始復甦，山林與海洋中的動植物率先變異。</p>
-              <button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>
+              <div id="wilds-action-wrap">
+                <button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>
+              </div>
             </div>
 
             <div class="map-node is-locked" id="map-samsara">
@@ -1749,17 +1780,20 @@
       document.body.classList.toggle("unlocked-day-10", days >= 10);
 
       const wildsNode = document.getElementById("map-spirit-wilds");
-      const wildsBtn = wildsNode.querySelector("button");
+      const wildsWrap = document.getElementById("wilds-action-wrap");
       if (days >= 28) {
         wildsNode.classList.remove("is-locked");
-        wildsBtn.disabled = false;
-        wildsBtn.removeAttribute("aria-disabled");
-        wildsBtn.textContent = "進入隱世山林";
+        wildsWrap.innerHTML = `<a
+          class="map-hermit-btn"
+          id="btn-enter-hermit"
+          href="https://14reply.github.io/DANTAOYT-hermit/"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="前往進入隱世山林（開新分頁）"
+        ><span>🌲 進入隱世山林</span><span aria-hidden="true">↗</span></a>`;
       } else {
         wildsNode.classList.add("is-locked");
-        wildsBtn.disabled = true;
-        wildsBtn.setAttribute("aria-disabled", "true");
-        wildsBtn.textContent = "尚未開放";
+        wildsWrap.innerHTML = `<button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>`;
       }
 
       const samsaraNode = document.getElementById("map-samsara");
@@ -1882,6 +1916,13 @@
       const link = e.target.closest("#btn-enter-samsara");
       if (link) {
         addSystemLog("開啟【輪迴境考】傳送連結（https://14reply.github.io/DANTAOYTrebirth/）。", "ok");
+      }
+    });
+
+    document.getElementById("wilds-action-wrap").addEventListener("click", (e) => {
+      const link = e.target.closest("#btn-enter-hermit");
+      if (link) {
+        addSystemLog("開啟【進入隱世山林】傳送連結（https://14reply.github.io/DANTAOYT-hermit/）。", "ok");
       }
     });
 
