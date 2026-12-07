@@ -1131,7 +1131,7 @@
       <section class="panel" aria-labelledby="btn-cultivation-panel">
         <button type="button" id="btn-cultivation-panel" class="btn-open-cultivation" aria-haspopup="dialog">
           <span>⚡ 修為狀態面板</span>
-          <span id="cultivation-state-tag" style="font-size: 0.78rem; color: var(--crimson);">已鎖定｜點擊檢視夢境七日</span>
+          <span id="cultivation-state-tag" style="font-size: 0.78rem; color: var(--crimson);">源起｜點擊檢視夢境七日</span>
         </button>
 
         <div class="cultivation-list" id="cultivation-list">
@@ -1140,6 +1140,7 @@
             <div class="lock-overlay">
               <span class="lock-badge">🔒 活躍天數未滿 7 天</span>
               <span class="lock-desc">完成「夢境訓練七日」後自動開啟靈氣感應</span>
+              <div class="stat-value">以身為器❖在身心修練會把肉身視為承載氣息、覺察、技藝或心念的載體與通道。</div>
             </div>
             <div class="stat-card-content">
               <div class="stat-card-top">
@@ -1151,9 +1152,12 @@
               </div>
               <div class="stat-actions">
                 <button type="button" class="cultivate-btn" data-type="aura" data-delta="35">吸氣吐納 (+35)</button>
-                <button type="button" class="cultivate-btn" data-type="aura" data-delta="100">週天運轉 (+100)</button>
+                <button type="button" class="cultivate-btn" data-type="aura" data-delta="100">週天運轉 (+100)</button>               
               </div>
+               <span class="stat-name" style="color: var(--cyan);">階段源起</span>
+               <span class="stat-name" style="color: var(--cyan);">念系統2.0 心靈分數 : 保護力</span>
             </div>
+             <div class="stat-value">以身為器 ❖ 靈氣可換來保護能力</div>
           </div>
 
           <!-- 2. 進階書 -->
@@ -1161,6 +1165,7 @@
             <div class="lock-overlay">
               <span class="lock-badge">🔒 活躍天數未滿 7 天</span>
               <span class="lock-desc">自我察覺未覺醒，無法參悟進階功法殘卷</span>
+              <div class="stat-value">以身為器❖人生哲學的語境裡，有時會把肉身視為承載氣息、覺察、技藝或心念的載體與通道。</div>
             </div>
             <div class="stat-card-content">
               <div class="stat-card-top">
@@ -1172,9 +1177,12 @@
               </div>
               <div class="stat-actions">
                 <button type="button" class="cultivate-btn" data-type="manual" data-delta="20">研讀器訣 (+20%)</button>
-                <button type="button" class="cultivate-btn" data-type="manual" data-delta="50">法寶熟練 (+50%)</button>
+                <button type="button" class="cultivate-btn" data-type="manual" data-delta="50">法寶熟練 (+50%)</button>                
               </div>
+              <span class="stat-name" style="color: var(--gold);">階段一</span>
+              <span class="stat-name" style="color: var(--gold);">念系統2.0 心靈分數 : 綜合力</span>
             </div>
+            <div class="stat-value">以身為器 ❖ 研讀與熟練提升綜合能力</div>
           </div>
 
           <!-- 3. 生命 HP -->
@@ -1182,6 +1190,7 @@
             <div class="lock-overlay">
               <span class="lock-badge">🔒 活躍天數未滿 7 天</span>
               <span class="lock-desc">氣血測試儀未啟動，生命鍛體功能關閉</span>
+              <div class="stat-value">靈器❖在身心修練獲得氣息、覺察、技藝或心念後，將自身化為容器。</div>
             </div>
             <div class="stat-card-content">
               <div class="stat-card-top">
@@ -1193,9 +1202,12 @@
               </div>
               <div class="stat-actions">
                 <button type="button" class="cultivate-btn" data-type="hp" data-delta="150">氣血調息 (+150)</button>
-                <button type="button" class="cultivate-btn" data-type="hp" data-delta="300">淨化輔品 (+300)</button>
+                <button type="button" class="cultivate-btn" data-type="hp" data-delta="300">淨化輔品 (+300)</button>                
               </div>
+              <span class="stat-name" style="color: var(--crimson);">階段二</span>
+              <span class="stat-name" style="color: var(--crimson);">念系統2.0 心靈分數 : 生命力</span>
             </div>
+            <div class="stat-value">靈器 ❖ 調整呼吸、飲食恢復生命能力</div>
           </div>
 
           <!-- 4. 內力 MP -->
@@ -1203,6 +1215,7 @@
             <div class="lock-overlay">
               <span class="lock-badge">🔒 活躍天數未滿 7 天</span>
               <span class="lock-desc">丹田未闢，無法凝聚與調動內力</span>
+              <div class="stat-value">靈器❖人生哲學的語境裡獲得氣息、覺察、技藝或心念後，將自身化為容器。</div>
             </div>
             <div class="stat-card-content">
               <div class="stat-card-top">
@@ -1214,9 +1227,12 @@
               </div>
               <div class="stat-actions">
                 <button type="button" class="cultivate-btn" data-type="mp" data-delta="60">打坐回氣 (+60)</button>
-                <button type="button" class="cultivate-btn" data-type="mp" data-delta="160">靈氣灌注 (+160)</button>
+                <button type="button" class="cultivate-btn" data-type="mp" data-delta="160">靈氣灌注 (+160)</button>                
               </div>
+              <span class="stat-name" style="color: var(--purple);">階段三</span>
+              <span class="stat-name" style="color: var(--purple);">念系統2.0 心靈分數 : 精神力</span>
             </div>
+            <div class="stat-value">靈器 ❖ 依風水寶地補充精神能力</div>
           </div>
         </div>
 
@@ -1285,10 +1301,11 @@
             <div class="map-node is-locked" id="map-spirit-wilds">
               <div class="lock-overlay">
                 <span class="lock-badge">🔒 活躍天數 28 解鎖</span>
-                <span class="lock-desc">靈氣初現期・變異動植物區域</span>
+                <span class="lock-desc">靈氣初現期・變異動植物區域 ( 可抽靈籤 )</span>
               </div>
               <h3><span>🌲 世界轉變（28天）</span></h3>
               <p>動植物可能因為吸收靈氣而變異成「妖獸」或「靈獸」；普通人則有機會透過修煉武道、法術、覺醒異能或契約系統來踏上超凡之路。靈氣初現期（變異動植物）。全球靈氣剛開始復甦，山林與海洋中的動植物率先變異。</p>
+              <span>( 可抽靈籤 )</span>
               <div id="wilds-action-wrap">
                 <button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>
               </div>
@@ -1297,10 +1314,11 @@
             <div class="map-node is-locked" id="map-samsara">
               <div class="lock-overlay">
                 <span class="lock-badge">🔒 活躍天數 149 解鎖</span>
-                <span class="lock-desc">問心劫・輪迴境考 (map_5)</span>
+                <span class="lock-desc">問心劫・輪迴境考 ( 可留日記 )</span>
               </div>
               <h3><span>☯️ 輪迴境考（149天）</span></h3>
               <p>直面心魔・真身覺醒，通關後可踏入輪迴轉世與小主靈系統。</p>
+              <span>( 可留日記 )</span>
               <div id="samsara-action-wrap">
                 <button type="button" disabled aria-disabled="true" style="width: 100%;">尚未開放</button>
               </div>
@@ -1761,17 +1779,17 @@
         stateTag.style.color = "var(--emerald)";
       } else {
         banner.className = "status-banner locked-banner";
-        bannerText.textContent = `⚠️ 夢境訓練七日尚未完成（目前 ${days} / ${UNLOCK_ACTIVE_DAYS} 天）：修為狀態四項核心與地圖「新手中心」已自動關閉鎖定。`;
-        stateTag.textContent = "已鎖定｜點擊檢視夢境七日";
+        bannerText.textContent = `⚠️ 夢境訓練七日尚未完成（目前 ${days} / ${UNLOCK_ACTIVE_DAYS} 天）：修為狀態四項(鑑定)核心與地圖「新手中心」已自動關閉鎖定。`;
+        stateTag.textContent = "源起｜點擊檢視夢境七日";
         stateTag.style.color = "var(--crimson)";
       }
 
       // 4) 記錄狀態切換日誌
       if (previousUnlockedState !== isUnlocked) {
         if (isUnlocked) {
-          addSystemLog(`活躍天數達 ${days} 天（>= ${UNLOCK_ACTIVE_DAYS}），自動解鎖修為狀態四項與地圖「新手中心」。`, "ok");
+          addSystemLog(`活躍天數達 ${days} 天（>= ${UNLOCK_ACTIVE_DAYS}），自動解鎖修為狀態四項(鑑定)與地圖「新手中心」。`, "ok");
         } else {
-          addSystemLog(`活躍天數為 ${days} 天（< ${UNLOCK_ACTIVE_DAYS}），修為狀態四項與地圖「新手中心」進入鎖定關閉狀態。`, "warn");
+          addSystemLog(`活躍天數為 ${days} 天（< ${UNLOCK_ACTIVE_DAYS}），修為狀態四項(鑑定)與地圖「新手中心」進入鎖定關閉狀態。`, "warn");
         }
         previousUnlockedState = isUnlocked;
       }
